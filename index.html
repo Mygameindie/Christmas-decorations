@@ -1,0 +1,142 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Evergreen • Our Christmas Tree</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff9e8;background:#08182f;font:16px system-ui}
+#sky{position:fixed;inset:0;width:100%;height:100%;background:radial-gradient(ellipse at 70% 80%,#5482a3,#193960 50%,#07172e 95%)}
+header,main{position:relative;max-width:1540px;margin:auto;display:flex;align-items:center}
+header{justify-content:space-between;padding:22px 6%;font:bold 25px Georgia;z-index:2}header span{color:#ffdc8a}
+button,label{cursor:pointer}button{border:none;border-radius:40px;background:#ffdb8e;color:#142442;padding:17px 27px;font:bold 16px system-ui;transition:.2s}button:hover{filter:brightness(1.1);transform:translateY(-2px)}button:disabled{opacity:.55}
+#share,#close,.plain{font-size:14px;padding:10px 17px;color:inherit;background:#ffffff0e;border:1px solid #ffffff50}
+main{align-items:flex-start}article{position:sticky;top:16vh;width:44%;padding-left:8%;z-index:1;margin-top:10vh}
+h1{font:normal clamp(60px,6.9vw,114px)/.99 Georgia;margin:22px 0;letter-spacing:-.055em}
+i{color:#ffdb8e}p{line-height:1.6;color:#d9e5f3;max-width:335px;margin:20px 0 28px;font-size:17px}
+small{font:bold 11px system-ui;letter-spacing:3px;color:#ffdd99}#stats{margin-top:22px;color:#d0dff2;font-size:14px}
+#tree{width:min(56vw,815px);position:relative;margin-top:-60px}#pine{width:100%;display:block}
+.ball{position:absolute;padding:0;transform:translate(-50%,-50%);width:9%;aspect-ratio:1;background:center/cover;border:2px solid #ffdb8e;box-shadow:0 3px 9px #001b22}
+.ball:hover{transform:translate(-50%,-50%) scale(1.2)}
+dialog{background:#102949;border:1px solid #57718e;color:inherit;border-radius:26px;text-align:center;width:min(92%,410px);padding:24px}dialog::backdrop{background:#020e22bd;backdrop-filter:blur(5px)}
+h2{font:30px Georgia;margin:8px 0 18px}#close{position:absolute;right:10px;top:10px;padding:6px 11px}
+#pad,#zoom{width:min(235px,60vw,34vh);border-radius:50%;touch-action:none;display:block;margin:16px auto;border:3px solid #ffdb8e;cursor:crosshair}
+dialog p{font-size:14px;margin:12px auto}input{vertical-align:middle;cursor:pointer}#error{color:#ffbfaf}
+@media(max-width:740px){header{font-size:21px;padding:15px 5%}main{display:block}article{position:relative;top:auto;text-align:center;width:100%;padding:0;margin:15px auto 0}h1{font-size:clamp(38px,9vw,61px);margin:10px auto}h1 br{display:none}p{font-size:15px;margin:10px auto 15px}#tree{width:min(100%,480px);margin:0 auto}#stats{margin-top:12px}small{font-size:9px}}
+</style>
+<canvas id="sky"></canvas>
+<header><div><span>✦</span> Evergreen</div><button id="share">↗ &nbsp; Share tree</button></header>
+<main><article><small>✦ &nbsp; THE COMMUNITY TREE</small><h1>Our<br> <i>Christmas</i><br> Tree</h1>
+<p>Draw an ornament or add a photo. Every decoration makes our shared tree grow a little taller.</p>
+<button id="add">＋ &nbsp; Add decoration</button><div id="stats" aria-live="polite">Loading tree…</div></article>
+<div id="tree"><canvas id="pine"></canvas></div></main>
+<dialog id="box"><button id="close" aria-label="Close">×</button><div id="editor"><h2>Make an ornament</h2>
+<button class="plain" id="clear">Draw / reset</button> <button class="plain" id="upload">Choose photo</button><input type="file" accept="image/*" hidden id="file">
+<canvas id="pad" width="240" height="240"></canvas>
+<label>Ink <input id="ink" type="color" value="#d14042"></label> <label>Brush <input id="brush" type="range" min="2" max="30" value="8"></label>
+<p>Draw on the circle or choose an image. Your ornament will be public.</p><div id="error" role="alert"></div>
+<button id="save" disabled>Hang on tree</button></div><img hidden id="zoom" alt="Enlarged ornament"></dialog>
+<style>[hidden]{display:none!important}</style>
+<script>
+const $=id=>document.getElementById(id),ctx=id=>$(id).getContext('2d')
+let seed=12
+function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
+function dot(c,x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function line(c,x,y,u,v,w,color){c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()}
+function glow(c,x,y,r,color){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');dot(c,x,y,r,g)}
+function sky(){
+ const c=ctx('sky'),w=$('sky').width=innerWidth,h=$('sky').height=innerHeight;seed=37
+ for(let i=0;i<w*h/2100;i++){let x=rnd()*w,y=rnd()*h,r=rnd()**3*2+.4;dot(c,x,y,r,'#fff9');if(i%17===0){line(c,x-4,y,x+4,y,1,'#fff9');line(c,x,y-5,x,y+5,1,'#fff9')}}
+ for(let j=0;j<3;j++)for(let x=-20;x<w+40;x+=12+rnd()*33){
+ let H=(.07+rnd()*.22)*(1-j*.2)*h*(.45+Math.abs(x/w-.5)),b=h*(.95+.03*j)
+ c.fillStyle=['#254868','#183658','#0a213e'][j]
+ for(let k=0;k<6;k++){let r=H*(.07+k*.027),y=b-H+k*.14*H;c.beginPath();c.moveTo(x,y);c.lineTo(x-r,y+.36*H);c.lineTo(x+r,y+.36*H);c.fill()}}
+ for(let j=0;j<2;j++){c.fillStyle=['#abc7df','#e0edf9'][j];c.beginPath();c.moveTo(0,h);for(let x=0;x<=w+5;x+=5)c.lineTo(x,h*(.94+j*.035+.022*Math.sin(x/w*8+j*3)));c.lineTo(w,h);c.fill()}
+}
+let rows=[]
+function render(){
+ seed=97
+ const c=ctx('pine'),H=660+32*rows.length,B=H+130
+ $('pine').width=1400;$('pine').height=B*2;c.scale(2,2);c.translate(350,72);c.lineCap='round'
+ c.fillStyle='#09243e66';c.beginPath();c.ellipse(0,H+13,295,22,0,0,7);c.fill()
+ line(c,0,10,0,H+12,36,'#51362b')
+ const width=y=>Math.min(257,9+y*.46)
+ for(let y=H-85;y>=0;y-=6){
+ let r=width(y)*(.91+.11*Math.sin(y/15))
+ for(let s of [-1,1])for(let n=0;n<4;n++){
+ let x=s*r*(1-n*.23)*(.85+rnd()*.27),v=y+Math.min(85,Math.abs(x)*.36+12)+rnd()*12
+ line(c,0,y,x,v,10,'#073534')
+ for(let k=0;k<26;k++){
+ let t=k/26,a=x*t,b=y+(v-y)*t+9*Math.sin(t*Math.PI),l=(1-t*.75)*(8+rnd()*27)
+ line(c,a,b,a+s*l,b+l*(rnd()*1.9-.8),2+rnd()*3,['#075047','#127059','#103e38','#218269','#0b5748'][Math.floor(rnd()*5)])
+ }}
+ }
+ for(let y=65,j=0;y<H-80;y+=84,j++){
+ let r=width(y)*.94
+ for(let x=-r;x<=r;x+=2){
+ let v=y+37*(1-(x/r)**2)+x/r*15*(j%2?1:-1)
+ dot(c,x,v,1.6,'#c89650')
+ if(Math.round((x+r)/2)%11===0){glow(c,x,v,22,'#ffb52caa');dot(c,x,v,3.4,'#fffac0')}
+ }}
+ for(let y=72;y<H-35;y+=47){
+ let r=width(y)*.84
+ for(let x=-r+18+rnd()*44;x<r;x+=58+rnd()*45){
+ let v=y+rnd()*24,R=6+rnd()*8,g=c.createRadialGradient(x-4,v-5,1,x,v,R)
+ g.addColorStop(0,'#fff2cd');g.addColorStop(.35,['#f84d43','#ffcc58','#ec7763','#d9faff'][Math.floor(rnd()*4)]);g.addColorStop(1,'#682530')
+ dot(c,x,v,R,g);dot(c,x-3,v-4,2,'white')
+ }}
+ glow(c,0,0,72,'#ffce52bb');c.beginPath()
+ for(let i=0;i<10;i++){let a=i*Math.PI/5,r=i%2?18:42;c.lineTo(r*Math.sin(a),-r*Math.cos(a))}
+ c.fillStyle='#ffdb71';c.fill();c.strokeStyle='#fff4bd';c.lineWidth=3;c.closePath();c.stroke()
+ for(let [x,w,h,color] of [[-190,80,67,'#ae3035'],[-120,58,46,'#eab14f'],[83,77,76,'#e6a649'],[147,86,52,'#c53942']]){
+ let y=H+18-h;c.fillStyle=color;c.fillRect(x,y,w,h);c.fillRect(x-4,y,w+8,14);let m=x+w/2
+ line(c,m,y,m,y+h,10,'#ffdf96');for(let s of [-1,1]){c.beginPath();c.ellipse(m+s*11,y-8,14,7,s*-.5,0,7);c.lineWidth=4;c.stroke()}}
+ document.querySelectorAll('.ball').forEach(e=>e.remove())
+ rows.forEach((row,i)=>{
+ let b=document.createElement('button'),y=148+i*32,x=[0,-.55,.55][i%3]*width(y)
+ b.className='ball';b.style.left=(350+x)/7+'%';b.style.top=(72+y)/B*100+'%';b.style.backgroundImage='url("'+row.picture+'")';b.ariaLabel='View ornament '+(i+1)
+ b.onclick=()=>{$('editor').hidden=true;$('zoom').hidden=false;$('zoom').src=row.picture;$('box').showModal()}
+ $('tree').append(b)})
+ $('stats').textContent='✦  '+rows.length+' decoration'+(rows.length===1?'':'s')+'   ·   '+(H/100).toFixed(2)+' m tall'
+}
+sky();onresize=sky;render()
+const pad=$('pad'),pen=ctx('pad'),save=$('save'),box=$('box')
+function reset(){pen.fillStyle='#fff7df';pen.fillRect(0,0,240,240);save.disabled=true;$('error').textContent='';$('file').value=''}
+$('add').onclick=()=>{reset();$('editor').hidden=false;$('zoom').hidden=true;box.showModal()}
+$('close').onclick=()=>box.close()
+$('clear').onclick=reset
+$('upload').onclick=()=>$('file').click()
+$('file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return
+ try{let img=await createImageBitmap(file),s=Math.min(img.width,img.height)
+ reset();pen.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,240,240);img.close();save.disabled=false}
+ catch{$('error').textContent='Try a JPG or PNG image.'}
+}
+let prev
+function draw(e){
+ let r=pad.getBoundingClientRect(),x=(e.clientX-r.left)*240/r.width,y=(e.clientY-r.top)*240/r.height
+ if(Math.hypot(x-120,y-120)<120)save.disabled=false
+ pen.lineCap='round';line(pen,...(prev||[x,y]),x,y,+$('brush').value,$('ink').value);prev=[x,y]
+}
+pad.onpointerdown=e=>{prev=null;pad.setPointerCapture(e.pointerId);draw(e)}
+pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId)&&e.buttons)draw(e)}
+const url='https://dcluindkvsbualyexaoh.supabase.co/rest/v1/christmas_ornaments',headers={apikey:'sb_publishable_x6wP17obaB3WaduaB4gDhA_HzFpE1dY'}
+let busy=false
+async function refresh(){
+ if(busy)return;busy=true
+ try{let next=[]
+ while(true){let res=await fetch(url+'?select=id,picture&order=id&limit=50&offset='+next.length,{headers,cache:'no-store'})
+ if(!res.ok)throw Error()
+ let page=await res.json();next.push(...page);if(page.length<50)break}
+ if(next.length!==rows.length||next.at(-1)?.id!==rows.at(-1)?.id||$('stats').textContent.includes('offline')){rows=next;render()}
+ }catch{$('stats').textContent='Tree offline · reconnecting…'}finally{busy=false}
+}
+save.onclick=async()=>{
+ save.disabled=true;save.textContent='Hanging…'
+ let out=document.createElement('canvas');out.width=out.height=240
+ let c=out.getContext('2d');c.beginPath();c.arc(120,120,120,0,7);c.clip();c.drawImage(pad,0,0)
+ try{let picture=out.toDataURL('image/jpeg',.84)
+ let res=await fetch(url,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({picture})})
+ if(!res.ok)throw Error()
+ box.close();await refresh();[...document.querySelectorAll('.ball')].at(-1)?.scrollIntoView({behavior:'smooth',block:'center'})
+ }catch{$('error').textContent='Could not confirm upload. Check your connection.';save.disabled=false}
+ finally{save.textContent='Hang on tree'}
+}
+$('share').onclick=async()=>{try{if(navigator.share)await navigator.share({title:document.title,url:location.href});else{await navigator.clipboard.writeText(location.href);$('share').textContent='Link copied!'}}catch(e){if(e.name!=='AbortError')prompt('Copy link',location.href)}}
+refresh();setInterval(()=>{if(!document.hidden)refresh()},60000)
+</script></html>
